@@ -24,7 +24,7 @@ export default function ListeScreen({ navigation }) {
     verileriGetir();
   }, []);
 
-  const verileriGetir = async () => {
+  async function verileriGetir() {
     try {
       setYukleniyor(true);
       setHata(false);
@@ -40,7 +40,7 @@ export default function ListeScreen({ navigation }) {
     } finally {
       setYukleniyor(false);
     }
-  };
+  }
 
   // Arama metni ve yaş aralığına göre dinamik süzme
   const filtrelenmisKisiler = kisiler.filter((kisi) => {

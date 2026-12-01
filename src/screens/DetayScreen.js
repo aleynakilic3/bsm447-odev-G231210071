@@ -27,7 +27,7 @@ export default function DetayScreen({ route }) {
   }, [kisi.login.uuid]);
 
   const tamAd = `${kisi.name.first} ${kisi.name.last}`;
-  const tamAdres = `${kisi.location.street.name} No: ${kisi.location.street.number}, ${kisi.location.city} / ${kisi.location.state}, ${kisi.location.country}`;
+  const tamAdres = `${kisi.location.street.name} No: ${kisi.location.street.number}, ${kisi.location.city}, ${kisi.location.country}`;
 
   const aramaYap = () => {
     // Boşluk, parantez ve tire gibi karakterleri temizle; yalnızca rakam ve + kalsın
@@ -56,7 +56,7 @@ export default function DetayScreen({ route }) {
         message: ozetMetin,
         title: tamAd,
       });
-    } catch (hata) {
+    } catch (_hata) {
       Alert.alert('Hata', 'Paylaşım sırasında bir sorun oluştu.');
     }
   };
@@ -65,7 +65,7 @@ export default function DetayScreen({ route }) {
     try {
       const yeniDurum = await kisiKaydetVeyaCikar(kisi);
       setKaydedildi(yeniDurum);
-    } catch (hata) {
+    } catch (_hata) {
       // Kayıt başarısız olursa düğmenin durumu değişmez
       Alert.alert('Hata', 'Kayıt işlemi tamamlanamadı. Lütfen tekrar deneyin.');
     }

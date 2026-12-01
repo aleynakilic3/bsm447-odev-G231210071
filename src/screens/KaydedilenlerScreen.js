@@ -1,41 +1,134 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { kayitliKisileriGetir } from '../utils/storage';
 
-const KAYITLI_KISILER_ANAHTARI = '@bsm447_kayitli_kisiler';
+export default function KaydedilenlerScreen({ navigation }) {
+  const [kisiler, setKisiler] = useState([]);
+  const [yukleniyor, setYukleniyor] = useState(true);
 
-// Kayıtlı tüm kişileri getirir
-export const kayitliKisileriGetir = async () => {
-  try {
-    const jsonDeger = await AsyncStorage.getItem(KAYITLI_KISILER_ANAHTARI);
-    return jsonDeger != null ? JSON.parse(jsonDeger) : [];
-  } catch (hata) {
-    console.error('Kayıtlar okunurken hata:', hata);
-    return [];
+  useFocusEffect(
+    useCallback(() => {
+      let aktif = true;
+
+      const kayitlariYukle = async () => {
+        setYukleniyor(true);
+        const kayitlar = await kayitliKisileriGetir();
+        if (aktif) {
+          setKisiler(kayitlar);
+          setYukleniyor(false);
+        }
+      };
+
+      kayitlariYukle();
+      return () => {
+        aktif = false;
+      };
+    }, [])
+  );
+
+  const kisiSatiriRender = ({ item }) => (
+    <TouchableOpacity
+      style={styles.kart}
+      onPress={() => navigation.navigate('Detay', { kisi: item })}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name.first} ${item.name.last}, kişi detayını aç`}
+    >
+      <Image source={{ uri: item.picture.thumbnail }} style={styles.avatar} />
+      <View style={styles.bilgiAlani}>
+        <Text style={styles.adSoyad}>
+          {item.name.first} {item.name.last}
+        </Text>
+        <Text style={styles.sehir}>{item.location.city}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+
+  if (yukleniyor) {
+    return (
+      <View style={styles.merkez}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.bilgiMetni}>Kaydedilen kişiler yükleniyor...</Text>
+      </View>
+    );
   }
-};
 
-// Kişi zaten kayıtlı mı kontrol eder (login.uuid üzerinden)
-export const kisiKayitliMi = async (uuid) => {
-  const liste = await kayitliKisileriGetir();
-  return liste.some((item) => item.login.uuid === uuid);
-};
+  return (
+    <View style={styles.container}>
+      <FlatList
+        data={kisiler}
+        keyExtractor={(item) => item.login.uuid}
+        renderItem={kisiSatiriRender}
+        contentContainerStyle={kisiler.length ? styles.listeIcerik : styles.bosListe}
+        ListEmptyComponent={
+          <Text style={styles.bilgiMetni}>Henüz kaydedilmiş kişi yok.</Text>
+        }
+      />
+    </View>
+  );
+}
 
-// Kişiyi kaydeder veya zaten kayıtlıysa listeden çıkarır
-export const kisiKaydetVeyaCikar = async (kisi) => {
-  try {
-    const mevcutListe = await kayitliKisileriGetir();
-    const varMi = mevcutListe.some((item) => item.login.uuid === kisi.login.uuid);
-
-    let yeniListe;
-    if (varMi) {
-      yeniListe = mevcutListe.filter((item) => item.login.uuid !== kisi.login.uuid);
-    } else {
-      yeniListe = [...mevcutListe, kisi];
-    }
-
-    await AsyncStorage.setItem(KAYITLI_KISILER_ANAHTARI, JSON.stringify(yeniListe));
-    return !varMi; // Yeni kayıt durumunu (true: kaydedildi, false: çıkarıldı) döner
-  } catch (hata) {
-    console.error('Kayıt güncellenirken hata:', hata);
-    throw hata; // Çağıran ekran hatayı yakalayıp kullanıcıya bildirir
-  }
-};
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F5F6FA',
+    paddingHorizontal: 12,
+    paddingTop: 10,
+  },
+  merkez: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F5F6FA',
+  },
+  bilgiMetni: {
+    marginTop: 8,
+    color: '#666',
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  listeIcerik: {
+    paddingBottom: 20,
+  },
+  bosListe: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  kart: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF',
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: 12,
+  },
+  bilgiAlani: {
+    flex: 1,
+  },
+  adSoyad: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111',
+  },
+  sehir: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 2,
+  },
+});
